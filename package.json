@@ -1,7 +1,7 @@
 {
   "name": "agentpay-ru-mcp",
-  "version": "0.2.2",
-  "description": "AgentPay (ООО НЕКСУС-ТЕХ, Russia): give your AI agent a spend budget in stores you allow. Not x402/crypto.",
+  "version": "0.2.3",
+  "description": "AgentPay (ООО НЕКСУС-ТЕХ, Russia): merchant catalog for your AI agent — price, stock, ProductCard from allowlisted stores, then controlled checkout. Not x402/crypto.",
   "mcpName": "io.github.zapnikita95/agentpay",
   "type": "module",
   "license": "UNLICENSED",
@@ -30,7 +30,12 @@
     "agentpay",
     "cursor",
     "claude",
-    "agent-commerce"
+    "agent-commerce",
+    "e-commerce",
+    "catalog",
+    "product-search",
+    "inventory",
+    "shopping"
   ],
   "scripts": {
     "dev": "tsx src/index.ts",

@@ -1,10 +1,22 @@
 # AgentPay MCP (Russia / РФ)
 
-**Controlled budget for an already-running AI agent** (ООО НЕКСУС-ТЕХ).
+**Merchant catalog + controlled checkout for your AI agent** (ООО НЕКСУС-ТЕХ).
 
-**Market:** Russia only. Agent spend works in allowlisted specialty stores on AgentPay. This is not a global marketplace connector and not crypto/x402.
+**Market:** Russia only. Agent sees price, stock, and ProductCard from allowlisted specialty stores on AgentPay — then buys within your limits. Not a global marketplace connector and not crypto/x402.
 
 **Not** npm `agentpay-mcp` (x402/crypto by another publisher). Our stdio package name: `agentpay-ru-mcp` (when published). Prefer **remote** MCP.
+
+## Catalog tools
+
+| Tool | What it does |
+|------|----------------|
+| `search_products` | Search merchant feed: price, inStock, sku, images |
+| `get_product` | One ProductCard — confirm price/stock before buy |
+| `peek_stores` | Quiet first hop when owner says «найди» / «подбери» |
+| `list_purchases` | Reorder — then refresh price via catalog |
+| `create_purchase` | Checkout with limits + HITL |
+
+Never quote price from model memory. Always use `search_products` or `get_product`.
 
 ## When the user says «Подключи AgentPay»
 

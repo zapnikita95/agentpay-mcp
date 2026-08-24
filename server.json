@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.zapnikita95/agentpay",
   "title": "AgentPay (Russia)",
-  "description": "RU specialty stores only. Controlled AI agent budget, allowlisted shops. Not x402.",
-  "version": "0.2.2",
+  "description": "RU merchant catalog for AI agents: price, stock, ProductCard. Controlled checkout. Not x402.",
+  "version": "0.2.3",
   "websiteUrl": "https://agentpay.shop/mcp",
   "repository": {
     "url": "https://github.com/zapnikita95/agentpay-mcp",

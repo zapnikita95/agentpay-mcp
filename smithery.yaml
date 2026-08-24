@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://smithery.ai/schema.json
 name: agentpay
 title: AgentPay (Russia)
-description: Russia only. Controlled AI agent budget in allowlisted specialty stores. Not x402/crypto.
+description: Merchant catalog for AI agents in Russia. Price, stock, ProductCard from allowlisted stores. Controlled checkout. Not x402/crypto.
 startCommand:
   type: stdio
   configSchema:

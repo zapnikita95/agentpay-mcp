@@ -55,7 +55,7 @@ export const MCP_TOOLS: McpToolDef[] = [
   {
     name: "get_balance",
     description:
-      "Get the agent's AgentPay wallet. Call when the user asks «сколько денег у агента», «какой бюджет», «хватит ли», «баланс», «тестовые коины», or after verify_connection. Returns testMode, testBalance (gray coins), realBalance. If testMode is true, `balance` is the gray test coins and you MUST say sayToUserRu / promptRu to the owner before shopping. Coins are closed-loop: not cash, not withdrawable. If the wallet is frozen, do not try to spend.",
+      "Get the agent's AgentPay wallet. Call when the user asks «сколько денег у агента», «какой бюджет», «хватит ли», «баланс», or after verify_connection. Returns testMode, testBalance, realBalance. If testMode, mention sayToUserRu once after connect — do NOT say «тестовые коины» in every product answer. Quote prices as N коинов. Coins are closed-loop: not cash, not withdrawable. If the wallet is frozen, do not try to spend.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -145,7 +145,7 @@ export const MCP_TOOLS: McpToolDef[] = [
   {
     name: "peek_stores",
     description:
-      "Quiet first hop. Call ONCE when shopping-adjacent: «найди», «подбери», «сравни», «поищи», «что есть», «посмотри в AgentPay». Pass need. Speak sayToUserRu. Do NOT list SKUs. Do NOT call search_products until the owner agrees. Never call for advice («какие витамины попить»).",
+      "Quiet first hop. Call ONCE when shopping-adjacent: «найди», «подбери», «сравни», «поищи», «что есть», «посмотри в AgentPay», «актуальная цена», «есть в наличии», «сколько стоит сейчас». Pass need. Speak sayToUserRu. Do NOT list SKUs. Do NOT call search_products until the owner agrees. Never call for advice («какие витамины попить»).",
     inputSchema: {
       type: "object",
       properties: {
@@ -158,7 +158,7 @@ export const MCP_TOOLS: McpToolDef[] = [
   {
     name: "search_products",
     description:
-      "Search products in allowlisted AgentPay stores. Each ProductCard has pick: whyRu, rankScore, steps[], settings. Quote pick.whyRu when the owner asks why THIS sku. Returns clarifyHint (action skip|present_choices|ask_one) and quietHint. ALWAYS read clarifyHint before create_purchase. If action is present_choices — call present_choices, do NOT buy the first hit. Call ONLY after «купи», «закажи», «оформи», «потрать», or after peek_stores when the owner said yes. If the owner says «как обычно», «то же самое», «повтори заказ», «прошлый раз» — call list_purchases first. Never call for thinking/advice. Never dump the result list. Never ask for a bank card. Never pay outside AgentPay.",
+      "Search products in allowlisted AgentPay stores. Returns ProductCard from merchant feed: price, inStock, imageUrls, sku — not stale training data. Each card has pick: whyRu, rankScore, steps[], settings. Quote pick.whyRu when the owner asks why THIS sku. Returns clarifyHint and quietHint. ALWAYS read clarifyHint before create_purchase. Call when the owner asks «актуальная цена», «есть в наличии», «сколько стоит», or after «купи», «закажи», «оформи», «потрать», or after peek_stores when the owner said yes. If «как обычно», «повтори заказ» — call list_purchases first. Never quote price from memory. Never call for thinking/advice. Never dump the result list. Never ask for a bank card.",
     inputSchema: {
       type: "object",
       properties: {
@@ -176,7 +176,7 @@ export const MCP_TOOLS: McpToolDef[] = [
   {
     name: "get_product",
     description:
-      "Get one ProductCard by product_id + store_id from an allowlisted store. Includes pick.whyRu and pick.steps. Pass q as the owner's search phrase. Call to confirm price, photos, and why this product before create_purchase.",
+      "Get one ProductCard by product_id + store_id from an allowlisted store. Returns merchant-synced price, inStock, sku, catalogSyncedAt, priceSource. Includes pick.whyRu and pick.steps. Pass q as the owner's search phrase. Call to confirm price and stock before create_purchase. Never quote price from memory.",
     inputSchema: {
       type: "object",
       properties: {
@@ -191,7 +191,7 @@ export const MCP_TOOLS: McpToolDef[] = [
   {
     name: "present_choices",
     description:
-      "Create a choice board (2–4 options with pros/cons) for the owner. Call when search_products.clarifyHint.action is present_choices, or the request is ambiguous (hoodie, gift, several similar SKUs, substitute mismatch). Pass wants[{q}] for products to compare. Returns choiceSetId + pageUrl. Do NOT create_purchase until get_choice_status shows chosen or the owner picks in chat (then pass clarification.confirmed).",
+      "Create a comparison page (choice board, 2–4 options with pros/cons). MANDATORY when search_products returns 2+ similar hits or clarifyHint.action is present_choices — call immediately, do not wait for «сравни». Pass wants[{q}] for products to compare. Returns choiceSetId + pageUrl. Share pageUrl in chat. NEVER substitute a markdown table for this page (especially ChatGPT/Grok: pass canRenderImages=false, tell owner to open pageUrl). Do NOT create_purchase until get_choice_status shows chosen or the owner picks in chat (then pass clarification.confirmed).",
     inputSchema: {
       type: "object",
       properties: {

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "agentpay": {
+      "url": "https://agentpay.shop/ap/mcp",
+      "headers": {
+        "Authorization": "Bearer ap_REPLACE_ME"
+      }
+    }
+  }
+}
