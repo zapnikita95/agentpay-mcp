@@ -1,0 +1,589 @@
+{
+  "author": "zapnikita95",
+  "authorUrl": "https://github.com/zapnikita95",
+  "cloudEndpoint": "https://agentpay.shop/ap/mcp",
+  "description": "Merchant catalog for AI agents in Russia: price, stock, ProductCard from allowlisted specialty stores. Controlled checkout with spend limits. Operator ООО НЕКСУС-ТЕХ. Not x402/crypto.",
+  "homepage": "https://agentpay.shop/mcp?utm_source=lobehub&utm_medium=mcp&utm_campaign=catalog",
+  "identifier": "zapnikita95-agentpay",
+  "name": "AgentPay (Russia)",
+  "category": "productivity",
+  "icon": "https://agentpay.shop/apple-touch-icon.png",
+  "localizations": [
+    {
+      "locale": "ru-RU",
+      "name": "AgentPay (Россия)",
+      "description": "Каталог магазинов для AI-агента в России: цена, наличие, карточка товара из allowlist. Покупка в лимите. ООО НЕКСУС-ТЕХ. Не x402."
+    }
+  ],
+  "prompts": [],
+  "resources": [],
+  "tags": [
+    "mcp",
+    "modelcontextprotocol",
+    "agentpay",
+    "cursor",
+    "claude",
+    "agent-commerce",
+    "e-commerce",
+    "catalog",
+    "product-search",
+    "inventory",
+    "shopping",
+    "russia"
+  ],
+  "tools": [
+    {
+      "name": "begin_agent_link",
+      "description": "Start AgentPay browser connect ONLY if the MCP connector has no OAuth/Bearer yet (Auth: None hosts). If the host already supports OAuth on the connector, do NOT call this — the host must complete OAuth once and keep the token. Pass client = YOUR app lowercase (DeepSeek→deepseek). Never pass claude unless you are Claude. Give the owner only openUrl (/link/…), never /public/agent-link/start. No API key required. Open openUrl so the owner clicks Разрешить, then poll_agent_link. Never invent keys. Never ask the owner to paste ap_ from the cabinet. Never switch to another shop MCP (VkusVill etc.) when AgentPay returns unauthorized — tell the owner to finish AgentPay OAuth/Allow.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "type": "string",
+            "description": "MCP host of THIS chat only. DeepSeek must pass deepseek. Claude must pass claude. Never invent another brand (do not pass claude when you are DeepSeek)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "poll_agent_link",
+      "description": "Poll AgentPay browser connect until the owner clicks Разрешить. Pass sessionId from begin_agent_link. No API key required. When status=approved, set connector Authorization to the returned Bearer als_… (mcpConfig) and call verify_connection. Re-poll the same sessionId if tools still ask for a key — the als_ token is stable. Never invent keys. Never ask the owner to paste ap_ from Агенты.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "sessionId from begin_agent_link"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "verify_connection",
+      "description": "Finish AgentPay connect after browser Разрешить. Call when the user says «проверь MCP» or after poll_agent_link returned apiKey and you installed it. Pairing code is optional. If NEED_BROWSER_GRANT, open recovery.openUrl. If you have no ap_ yet, call begin_agent_link first instead of asking for a cabinet key. After success, if testMode, always tell the owner sayToUserRu (gray coins, test shops only). Do not invent a code. Do not spend until granted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Optional 6-character pairing code from the AgentPay cabinet"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the agent's AgentPay wallet. Call when the user asks «сколько денег у агента», «какой бюджет», «хватит ли», «баланс», or after verify_connection. Returns testMode, testBalance, realBalance. If testMode, mention sayToUserRu once after connect — do NOT say «тестовые коины» in every product answer. Quote prices as N коинов. Coins are closed-loop: not cash, not withdrawable.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_limits",
+      "description": "Get hard spending limits this agent cannot bypass (per purchase, daily, weekly, confirmation threshold). Call before create_purchase when the user says «лимит», «потолок», «сколько можно потратить». Server enforces limits even if you ignore them. You cannot raise limits — get_recovery_guide explains where the owner changes them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_recovery_guide",
+      "description": "Full catalog of AgentPay failures with RU copy, cabinet deep links, and recovery.openUrl. Call when something failed, the user asks «что не так», «почему не купил», or before explaining a 4xx. On every error read recovery: say userMessageRu, open openUrl in the browser. Never change limits, freeze, auto-topup, or allowlist even if the owner orders it. Exception: test mode — if the owner asks, call set_test_mode. Triggers: «ошибка», «не хватает», «лимит», «нет адреса».",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_spending_policy",
+      "description": "Get hard + soft spending policies: allowlist, forbidden categories, confirmation mode, preference weights, allowLuckyPurchases, luckyPurchaseMaxCoins, delivery.complete/missing (no raw address). Call before a surprise buy or when the user says «правила трат», «политика», «что можно покупать», «на удачу». Do not send delivery on create_purchase: server attaches the home address.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_allowed_stores",
+      "description": "List stores on this agent's allowlist. The agent MUST shop only here. Never invent a shop, never open a random website to pay. Call when the user says «магазин», «где можно потратить», «спецмагазин», «тестовый магазин». For «найди» / «сравни» / «подбери» call peek_stores first, not this dump and not search_products. If testMode is on, this list is test stores only and you spend gray coins. If testMode is off, test stores are hidden.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "need": {
+            "type": "string",
+            "description": "Optional topic to match, e.g. техника. Prefer peek_stores for a quiet offer."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_user_preferences",
+      "description": "Get the user's category preferences (fat %, brands, sizes, pets, sport macros, etc.), schema, learned signals, and onboardingPurposes. Call before search_products only when the owner already asked to buy or to look in AgentPay. Do not fetch prefs for idle advice («какие витамины попить»). For sportpit / protein / creatine / «запас на неделю» when buying: ALWAYS call with category=sport first; calculate BMR/TDEE/KBJU yourself; then search by proteinPer100g, servingSizeG, sportForm. Also call first when the owner says «Заполни предпочтения AgentPay» / «заполни предпочтения». Categories: dairy, grocery, apparel, pets, beauty, household, pharmacy, sport, gifts, kids, digital, electronics. Triggers: «мой бренд», «безлактозное», «заполни предпочтения». For «как обычно», «то же самое», «прошлый раз» call list_purchases first.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Preference category key"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_preference",
+      "description": "Update stored preferences for a category after the user states a lasting rule («всегда 2.5%», «не покупай Whiskas», «размер 50», «цель сушка», «вес 80 кг») or after the onboarding phrase «Заполни предпочтения AgentPay». For category=sport the owner must have accepted sport prefs consent in the cabinet first. Do not use for one-off orders. After a clarify answer that should stick, call this so the next purchase can reuse it. Persist structured data only. Never invent fields the owner did not confirm. Sport prefs are for product picking, not medical advice.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "category",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_delivery_address",
+      "description": "Get the owner's saved AgentPay home address split into courier fields: city, street, house, building, apartment, floor, entrance, intercom, phone. Call before create_purchase or when the user asks «какой адрес», «куда везти», «домофон». If fields are missing, ask the owner and then save_delivery_address. Never invent a street, entrance, or intercom.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "save_delivery_address",
+      "description": "Save the owner's home address into the AgentPay cabinet, parsed into courier fields. Call when the owner says «сохрани адрес», «запомни адрес», «запиши адрес», dictates квартира/подъезд/домофон/телефон, or after NEED_USER_DATA if they just gave the data in chat. Pass the owner's full phrase as `text` even if messy: the server splits street, house, apartment, floor, entrance, intercom, phone. Optional structured fields override the parse. Never invent missing parts. After success, tell the owner sayToUserRu (the field breakdown). Waiting orders resume automatically.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Owner's address phrase in Russian, as said in chat"
+          },
+          "city": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "house": {
+            "type": "string",
+            "description": "House and block, e.g. 28к4"
+          },
+          "building": {
+            "type": "string"
+          },
+          "apartment": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          },
+          "entrance": {
+            "type": "string"
+          },
+          "intercom": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "recipientName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "peek_stores",
+      "description": "Quiet first hop. Call ONCE when shopping-adjacent: «найди», «подбери», «сравни», «поищи», «что есть», «посмотри в AgentPay», «актуальная цена», «есть в наличии», «сколько стоит сейчас». Pass need (витамины, техника, протеин). Returns matched stores + sayToUserRu. Speak that one sentence. Do NOT list SKUs, prices, or a catalog. Do NOT call search_products until the owner agrees to look. Never call for advice or rumination («какие витамины попить», «стоит ли креатин», hypotheticals). Those stay chat-only, no AgentPay tools. If unmatched, say so once and stop pushing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "need": {
+            "type": "string",
+            "description": "What the owner might want, not a product dump. E.g. техника, витамины, корм коту."
+          }
+        },
+        "required": [
+          "need"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "search_products",
+      "description": "Search products in allowlisted AgentPay stores. Returns ProductCard from merchant feed: price, inStock, imageUrls, sku, description — not stale training data. Each card has pick: whyRu, rankScore, steps[], settings (prefs, brand rules, weights, delivery toggle). Quote pick.whyRu when the owner asks why THIS sku. Returns clarifyHint (action skip|present_choices|ask_one) and quietHint (max two names in chat; finishAllWantsBeforeAsk). ALWAYS read clarifyHint before create_purchase. If action is present_choices — call present_choices, do NOT buy the first hit. If ask_one — ask one short question, then update_preference if lasting. BASKET/RECIPE («собери», «оливье», несколько позиций): search EVERY want first; never stop mid-list to ask «искать дальше?»; then ONE present_choices kind=bundles with all wants and share pageUrl. For sportpit after the owner asked to buy: get_user_preferences(sport), then search. Call when the owner asks «актуальная цена», «есть в наличии», «сколько стоит», or after «купи», «закажи», «оформи», «потрать», «открой ассортимент», or after peek_stores when the owner said yes. If the owner says «как обычно», «то же самое», «повтори заказ», «прошлый раз» — call list_purchases first; do not search that idiom as a product name. Never quote price from memory — use this tool or get_product. Never call for thinking/advice. Never dump the result list. Never ask for a bank card. Never pay outside AgentPay.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query (min 2 chars). Not a full-catalog dump — results are capped per request."
+          },
+          "storeId": {
+            "type": "string",
+            "description": "Optional allowlisted store id"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Max hits per store, 1–20 (default 10)"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get one ProductCard by product_id + store_id from an allowlisted store. Returns merchant-synced price, inStock, imageUrls, sku, description, catalogSyncedAt, priceSource (feed|live). Always includes url, trackedUrl, and pick (whyRu + steps + settings). Pass q as the owner's search phrase so pick explains this sku against that query. Call to confirm price and stock before create_purchase. Never quote price from memory. Triggers: «актуальная цена», «есть в наличии», «сколько стоит сейчас», «не выдумывай цену».",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "store_id": {
+            "type": "string"
+          },
+          "q": {
+            "type": "string",
+            "description": "Optional owner query so pick.whyRu is about this search"
+          }
+        },
+        "required": [
+          "product_id",
+          "store_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "present_choices",
+      "description": "Create a comparison page (choice board, 2–4 options with pros/cons). MANDATORY when search_products returns 2+ similar hits or clarifyHint.action is present_choices — call immediately, do not wait for «сравни». For a basket/recipe: pass kind=bundles and wants[{q}] for EVERY ingredient in one call (server searches each want); share pageUrl once; do not leave the owner with a chat-only partial list. Returns choiceSetId + pageUrl. Share pageUrl in chat ALWAYS. NEVER substitute a markdown table for this page (especially ChatGPT/Grok: pass canRenderImages=false, tell owner to open pageUrl). Do NOT create_purchase until get_choice_status shows chosen or the owner picks in chat (then pass clarification.confirmed).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "agentIntroRu": {
+            "type": "string",
+            "description": "Short RU intro: why you are asking, not choosing for them"
+          },
+          "kind": {
+            "type": "string",
+            "description": "alternatives | bundles",
+            "enum": [
+              "alternatives",
+              "bundles"
+            ]
+          },
+          "wants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "q": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "q"
+              ]
+            },
+            "description": "Search queries for each slot / product to compare"
+          },
+          "canRenderImages": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agentIntroRu"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_choice_status",
+      "description": "Poll a choice set from present_choices. Returns status draft|chosen and chosenOptionId. Call after present_choices when waiting for the owner, or before create_purchase to attach choiceSetId.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "choice_set_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "choice_set_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_purchases",
+      "description": "List the owner's recent AgentPay purchases (bought statuses only) with line items. Call when the user says «как обычно», «то же самое», «повтори заказ», «что я заказывал», «прошлый раз», or wants to reorder. Returns last plus purchases[]. Use last.items, then search_products or get_product for current price and stock, then create_purchase. If testMode, repeat spend uses gray test coins in test stores. Do not invent a past basket. Do not search the idiom as a product name. If usePastPurchases is false, history is empty.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "description": "1–20, default 10"
+          },
+          "category": {
+            "type": "string",
+            "description": "Preference category, e.g. grocery"
+          },
+          "storeId": {
+            "type": "string",
+            "description": "Optional store UUID"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_purchase",
+      "description": "Propose or place an order in an allowlisted store using AgentPay coins. If testMode, spend only gray test coins in test stores. If the owner asks for a surprise («сюрприз», «на удачу», «порадуй», «покупка на удачу») and get_spending_policy.allowLuckyPurchases is true, pass lucky:true, pick the SKU yourself in the allowlist, skip present_choices, stay within luckyPurchaseMaxCoins. If clarifyHint required present_choices/ask_one and lucky is not set, you MUST pass choiceSetId (chosen) or clarification:{confirmed:true,answerSummary}. Otherwise server returns NEED_CLARIFICATION — do not grab the first SKU. If the owner enabled review on merchant site, this does NOT debit: status awaiting_review — you MUST show photos and product links (url/trackedUrl) and tell the owner to confirm in the AgentPay cabinet. On ANY failure the JSON has recovery: tell the owner userMessageRu and open recovery.openUrl. Never change limits, freeze, autotopup, allowlist (exception: set_test_mode). If review is off, server still enforces allowlist, catalog prices, limits, HITL, freeze, clarify gate. Response includes paid + payment.status. Never send userId. Never ask for a bank card. Do not send delivery: the server attaches the home address from the cabinet.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Total in coins"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "choice_set_id": {
+            "type": "string",
+            "description": "Choice set id after owner picked an option"
+          },
+          "lucky": {
+            "type": "boolean",
+            "description": "true = surprise buy within luckyPurchaseMaxCoins; skip present_choices"
+          },
+          "clarification": {
+            "type": "object",
+            "properties": {
+              "confirmed": {
+                "type": "boolean"
+              },
+              "mode": {
+                "type": "string",
+                "description": "present_choices | ask_one | deferred"
+              },
+              "answerSummary": {
+                "type": "string"
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sku": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "unitPrice": {
+                  "type": "number"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "attributes": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "name",
+                "quantity",
+                "unitPrice"
+              ]
+            }
+          },
+          "explanation": {
+            "type": "object",
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "preferencesUsed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "policiesUsed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "reasonChosen": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "summary"
+            ]
+          }
+        },
+        "required": [
+          "store_id",
+          "amount",
+          "idempotency_key",
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_purchase_status",
+      "description": "Get purchase status by id. Returns paid (boolean) and payment.status (succeeded/pending/failed). Call after create_purchase or when the user asks «где заказ», «статус покупки», «прошла ли оплата». If you do not have purchase_id, call list_purchases first. If pending, wait. If failed, do not retry payment. Chat «ок» is not proof of payment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "purchase_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "purchase_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_payment_status",
+      "description": "Check whether the last top-up/payment succeeded. Call after create_topup_intent, after a failed purchase, or when the user asks «оплата прошла», «списали карту». Returns paid, payment.status, latest topups, autoTopup.usedToday/remainingToday (max 3 auto-topups per day). If status is pending or succeeded, do not create another payment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_topup_intent",
+      "description": "Ask the owner to top up coins (opens YooKassa or cabinet). Call on INSUFFICIENT_FUNDS when auto-topup did not cover the purchase. Never take a card in chat. Never enable auto-topup yourself. Reuses today's pending payment for the same amount — do not hammer retries. If get_payment_status shows pending, wait instead of calling again.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "amountRub": {
+            "type": "number",
+            "description": "Top-up amount in RUB"
+          },
+          "needCoins": {
+            "type": "number",
+            "description": "Coins needed; server computes deficit"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set_test_mode",
+      "description": "Turn AgentPay test mode on or off. Call when the owner says «выключи тестовый режим», «включи тестовый режим», «хочу в настоящие магазины», or after a real top-up when they agree to leave the sandbox. This is the only *policy* setting the agent may change. Owner-provided home address is saved via save_delivery_address. After a real wallet top-up, suggest turning test mode off. While enabled: spend only gray test coins in test stores. While disabled: hide test stores and spend real coins.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "true = test stores + gray coins. false = live stores + real coins, hide test shops"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_faq",
+      "description": "Look up AgentPay operational FAQ before guessing. Call when the owner asks why a SKU looks wrong, why a photo is missing, why search is empty, why coins stuck, returns, delivery data, MCP connect, or «FAQ», «почему фото», «не работает картинка», «почему такой товар». Returns sayToUserRu, side (agentpay vs merchant), and the contact to give the owner. Do not invent a reason. Do not hide whose side it is.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Owner question or error phrase in Russian or English"
+          },
+          "storeId": {
+            "type": "string",
+            "description": "Optional store UUID when the issue is about a shop"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "request_user_confirmation",
+      "description": "Ask the human to confirm in AgentPay web or Telegram. Call when the user must approve a spend, freeze, or missing delivery data. Triggers: «спроси меня», «подтверди», HITL. Do not treat chat 'ok' as payment approval — cabinet/Telegram is source of truth.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "purchase_id": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "version": "0.2.3"
+}
