@@ -6,6 +6,14 @@
 
 **Not** npm `agentpay-mcp` (x402/crypto by another publisher). Our stdio package name: `agentpay-ru-mcp` (when published). Prefer **remote** MCP.
 
+## Live portfolio demo
+
+- Overview: [AgentPay MCP](https://agentpay-web.layero.app/mcp)
+- Remote MCP: `https://agentpay-web.layero.app/ap/mcp/ozerki`
+- Verified scenario: MCP initialization, tool discovery (12 tools), and product search in the Ozerki demo catalog using `search_products` with `q` and `limit`.
+
+The public demo supports catalog discovery. Account linking, purchase creation, and checkout are currently unavailable. The original domain is being restored; use the live links above for the demo.
+
 ## Catalog tools
 
 | Tool | What it does |
@@ -18,7 +26,9 @@
 
 Never quote price from model memory. Always use `search_products` or `get_product`.
 
-## When the user says «Подключи AgentPay»
+## Full product connection (currently unavailable)
+
+Historical connection workflow, retained for restoration. Do not follow these steps until the original service is available.
 
 1. Fetch https://agentpay.shop/connect.json
 2. Install **remote** MCP from that JSON. Never `npx agentpay-mcp`.
