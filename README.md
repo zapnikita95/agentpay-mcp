@@ -8,11 +8,12 @@
 
 ## Live portfolio demo
 
-- Overview: [AgentPay MCP](https://agentpay-web.layero.app/mcp)
-- Remote MCP: `https://agentpay-web.layero.app/ap/mcp/ozerki`
+- Overview: [AgentPay MCP](https://www.agentpay.shop/mcp)
+- Remote MCP: `https://www.agentpay.shop/ap/mcp/ozerki`
+- Backup access: [Layero demo](https://agentpay-web-cli.layero.app/mcp) and `https://agentpay-web-cli.layero.app/ap/mcp/ozerki`
 - Verified scenario: MCP initialization, tool discovery (12 tools), and product search in the Ozerki demo catalog using `search_products` with `q` and `limit`.
 
-The public demo supports catalog discovery. Account linking, purchase creation, and checkout are currently unavailable. The original domain is being restored; use the live links above for the demo.
+The public demo supports catalog discovery. Account linking, purchase creation, and checkout are currently unavailable. The www address is live; the Layero backup is available while DNS caches refresh.
 
 ## Catalog tools
 
